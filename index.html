@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Argument Settler</title>
-<meta name="claude:search" content="A phone party app where two people settle a small argument. Each person privately types their side, passes the phone, and a cartoon judge gives a funny verdict, a score and a fair fix. Orange against blue on bright yellow. Also known as a who is right game, debate judge or pocket courtroom.">
+<meta name="claude:search" content="A phone party app where two people settle a small argument. Each person privately types their side, passes the phone, and a cartoon judge gives a funny verdict, a score and a fair fix. There is also a daily case to vote on. Orange against blue on bright yellow. Also known as a who is right game, debate judge or pocket courtroom.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffd23f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@500;700;800&display=swap">
@@ -46,16 +46,17 @@ fieldset{border:0;margin:0;padding:0}
 <main class="screen" id="s-home">
   <div class="duel"><i></i><i></i><span id="hero"></span></div>
   <div><h1>Argument Settler</h1><p>Two sides. One phone. One judge.</p></div>
-  <div><label for="topic">What are you arguing about?</label><input id="topic" maxlength="80" placeholder="Who ate the last samosa?"></div>
+  <div><div class="meta"><label for="topic">What are you arguing about?</label><button type="button" id="idea">Idea</button></div><input id="topic" maxlength="80" placeholder="Who ate the last samosa?"></div>
   <div class="names">
     <div><label for="na">Person 1</label><input id="na" maxlength="16" placeholder="Name"></div>
     <div><label for="nb">Person 2</label><input id="nb" maxlength="16" placeholder="Name"></div>
   </div>
   <fieldset><legend>Pick your judge</legend><div class="judges" id="judges"></div></fieldset>
   <button class="go" id="start">Start the case</button>
+  <button id="open-day"><b>Case of the day</b><br><span id="day-tease"></span></button>
   <button class="plain" id="sample">Try a sample case</button>
   <button class="plain" id="open-past" hidden>Past cases</button>
-  <p>Demo version: the judge is a simple scorer on this phone, not AI yet. Just for fun.</p>
+  <p>Just for fun. The judge scores how you argue, not who is really right. What you type stays on this phone.</p>
 </main>
 
 <style>
@@ -63,6 +64,8 @@ fieldset{border:0;margin:0;padding:0}
 .side-b :focus-visible{outline-color:#fff}
 .side-b input,.side-b textarea,.side-b button:not(.go):not(.plain),.side-b .err{color:var(--ink)}
 #text{min-height:200px;resize:vertical;flex:1}
+.case{text-align:left;font-weight:500;padding:16px;width:100%}.case b{display:block;font-size:20px}.ca{background:var(--a)}.cb{background:var(--b);color:#fff}.case:disabled{opacity:1;cursor:default}.case.mine{box-shadow:0 0 0 4px var(--sun),0 0 0 8px var(--ink)}
+#idea{min-height:44px;padding:6px 16px;margin-bottom:6px}
 .meta{display:flex;justify-content:space-between;gap:12px;align-items:center}
 </style>
 <main class="screen" id="s-side" hidden>
@@ -117,13 +120,21 @@ fieldset{border:0;margin:0;padding:0}
   <div id="pic" hidden><p style="margin-bottom:8px">Press and hold the picture to save or share it.</p><img alt="Verdict card"></div>
   <p class="err" id="v-msg" role="status" hidden></p>
   <button class="go" id="again">New argument</button>
-  <button class="plain" id="report">Report a bad verdict</button>
+  <button class="plain" id="report">Delete this verdict</button>
 </main>
 
 <style>
 #list{display:flex;flex-direction:column;gap:10px}
 #list button{width:100%;text-align:left}#list small{display:block;font-size:14px;font-weight:500}
 </style>
+<main class="screen" id="s-day" hidden>
+  <div><p>Case of the day</p><h2 id="d-title"></h2></div>
+  <button class="case ca" id="d-a"></button>
+  <button class="case cb" id="d-b"></button>
+  <p id="d-ask"><b>Who is right? Tap one side.</b></p>
+  <div class="slip" id="d-out" hidden><div><h2 id="d-win"></h2><p id="d-why"></p><p class="fix" id="d-you"></p></div></div>
+  <button class="go push" id="day-back">Back</button>
+</main>
 <main class="screen" id="s-past" hidden>
   <h2>Past cases</h2><p>Saved on this phone only. What each person wrote is never saved.</p>
   <div id="list"></div>
@@ -147,55 +158,85 @@ const hats={
 const robe={strict:'#17120c',aunty:'#0c8f7f',ref:'#f4f4f4'};
 const pic=k=>`<svg viewBox="0 0 210 210" aria-hidden="true"><path d="M30 210q4-66 70-66t70 66z" fill="${robe[k]}" stroke="#17120c" stroke-width="4"/>${k==='ref'?'<path d="M66 152v58M90 145v65M114 145v65M138 153v57" stroke="#17120c" stroke-width="10"/>':''}<ellipse cx="100" cy="104" rx="35" ry="42" fill="#c98757" stroke="#17120c" stroke-width="4"/><path d="M112 66q22 14 22 40q-2 30-24 38q14-34 2-78z" fill="#a9683d"/><circle cx="87" cy="99" r="4.5"/><circle cx="113" cy="99" r="4.5"/><path d="M78 87l16 4M122 87l-16 4" stroke="#17120c" stroke-width="4" stroke-linecap="round"/><path d="M88 127q12-8 24 0" fill="none" stroke="#17120c" stroke-width="4" stroke-linecap="round"/>${hats[k]}<g class="gavel"><path d="M168 172l14-46" stroke="#17120c" stroke-width="12" stroke-linecap="round"/><path d="M168 172l14-46" stroke="#b5652b" stroke-width="6" stroke-linecap="round"/><rect x="160" y="98" width="46" height="28" rx="6" transform="rotate(17 183 112)" fill="#b5652b" stroke="#17120c" stroke-width="4"/></g></svg>`;
 const J={
-  strict:{name:'Strict judge',think:'The judge is reading. Nobody chew gum.',
-    win:['The court has heard enough. {w} wins. {l}, sit down.','{w} came prepared. {l} came with feelings. Case closed.','Judgment for {w}. {l} may appeal to the fridge.'],
-    draw:['The court finds you both equally annoying.','Nobody wins. The court would like its time back.']},
-  aunty:{name:'Desi aunty',think:'Aunty is making chai first. Wait.',
-    win:['Beta {w}, you are right. {l}, I am telling your mother.','{w} is correct. {l}, look at the neighbour\'s kids and learn something.','Bas! {w} wins. {l}, go and bring everyone chai.'],
-    draw:['You are both wrong, and nobody has eaten. Sit.','Uff. In my time we did not argue. We just stopped talking for ten years.']},
-  ref:{name:'Football referee',think:'Checking the video replay.',
-    win:['Full time! {w} takes it. {l}, that was offside.','Goal for {w}! {l} gets a yellow card for drama.','{w} wins after a video check. {l}, stop surrounding the referee.'],
-    draw:['Full time, and it is a draw. Terrible match.','Yellow cards for both of you. Shake hands.']}
+  strict:{name:'Strict judge',think:['The judge is reading. Nobody chew gum.','Silence in the court. Yes, you too.','The judge is putting on a second pair of glasses.'],
+    win:['The court has heard enough. {w} wins. {l}, sit down.','{w} came prepared. {l} came with feelings. Case closed.','Judgment for {w}. {l} may appeal to the fridge.','{w} wins. The court asks {l} to stop sighing.','The law is clear, and so is {w}. {l} was mostly noise.','I find for {w}. {l}, that was not evidence, that was a mood.','{w} wins. Let the record show {l} rolled their eyes.','The court believes {w}. The court did try to believe {l}.','{w} is right. {l}, you are fined one apology.','Verdict for {w}. {l}, your lawyer would have cried.','{w} wins by a mile. {l} is still looking for the start line.','{l}, I have read shopping lists with better arguments. {w} wins.','{w} wins. {l} is sentenced to say "fair enough" out loud.','After careful thought, which took four seconds, {w} wins. Sorry, {l}.'],
+    draw:['The court finds you both equally annoying.','Nobody wins. The court would like its time back.','A perfect tie. You deserve each other.','Both sides are guilty of making this a big deal.','The court cannot separate you. Please do it yourselves.','Hung jury. Even the chair is undecided.']},
+  aunty:{name:'Desi aunty',think:['Aunty is making chai first. Wait.','Aunty is calling her sister for advice.','Aunty already knows. She is just enjoying this.'],
+    win:['Beta {w}, you are right. {l}, I am telling your mother.','{w} is correct. {l}, look at the neighbour\'s kids and learn something.','Bas! {w} wins. {l}, go and bring everyone chai.','{w}, eat something, you earned it. {l}, you can serve.','I knew it was {l} the moment I walked in. {w} wins.','{w} is right. {l}, this is because of that phone.','{l}, beta, no. Just no. {w} wins.','{w} wins. {l}, the whole family group will hear about this.','Shabash {w}! {l}, we will talk when the guests leave.','{w} is right, and so polite also. {l}, take notes.','{l}, in my time we lost arguments quietly. {w} wins.','{w} wins. {l}, wear a sweater and think about what you did.','Even my plastic-covered sofa agrees with {w}. Sorry, {l}.','{w} is right. {l}, you get the small piece of mithai.'],
+    draw:['You are both wrong, and nobody has eaten. Sit.','Uff. In my time we did not argue. We just stopped talking for ten years.','Both of you, slippers off, apologise, then dinner.','I am not choosing. Last time I chose, there was a whole wedding problem.','Same to same. Two of you, one brain cell.','Nobody wins. Aunty now has a headache.']},
+  ref:{name:'Football referee',think:['Checking the video replay.','The referee is running to the screen.','Adding three minutes for time wasting.'],
+    win:['Full time! {w} takes it. {l}, that was offside.','Goal for {w}! {l} gets a yellow card for drama.','{w} wins after a video check. {l}, stop surrounding the referee.','{w} scores in the last minute. {l} was still tying a shoelace.','Penalty to {w}, and it is in! {l} went the wrong way.','{l}, that was a dive. {w} wins.','Clean sheet for {w}. {l} never had a shot on target.','{w} wins. {l}, kicking the water bottle will not help.','Own goal by {l}! {w} says thank you and wins.','{w} takes the three points. {l} blames the grass.','{l} asked for a replay. The replay made it worse. {w} wins.','What a tackle by {w}! {l} is still on the floor.','{w} wins. {l} may swap shirts and go home.','Red card for that excuse, {l}. {w} wins easily.'],
+    draw:['Full time, and it is a draw. Terrible match.','Yellow cards for both of you. Shake hands.','No goals, no skill, one point each.','Extra time changed nothing. Go home.','Both teams hit the post. Then they hit each other.','The crowd left at half time. It is a draw.']}
 };
+/* Topics: words to spot, extra quips, fair fixes */
+const T=[
+  [/samosa|biryani|pizza|burger|food|\beat|\bate\b|fridge|chai|cook|snack|khana|khaya|kha (gaya|gayi|liya)|roti|ice ?cream|chocolate/i,
+   ['Food crimes are the worst crimes.','The fridge saw everything.','This is why people write names on boxes.','Never trust anyone near a leftover.'],
+   ['The winner picks the next meal. The other person gets the first bite.','Buy a new one and cut it in half. One cuts, the other chooses.','Label your food from today. No label, no complaint.']],
+  [/money|\bpaid\b|\bpay\b|rupee|\brs\b|\bcost|\bbill\b|\bowes?\b|paise|paisa|udhaar|\blent\b|\bloan\b/i,
+   ['Money has a good memory. People do not.','The calculator is the real judge here.','Somebody suddenly forgot how to count.'],
+   ['Write down who paid what, split it evenly and settle it today.','The person who owes pays half now and half this week.','Next time, agree on the split before you order.']],
+  [/dish|clean|\bwash|laundry|trash|garbage|chore|\broom\b|bathroom|safai|bartan|kachra|\bmess/i,
+   ['The mess did not make itself.','Dust has no favourite child.','The sink is the real victim.'],
+   ['Do it together now for ten minutes, then take turns by day.','One person cleans, the other does the next two chores.','Make a list on the fridge. Whoever skips a turn does it twice.']],
+  [/\blate\b|\bwait|\bon time\b|forgot|remind|\bder\b|bhool|intezaar|minutes/i,
+   ['"Five minutes away" is not a place.','The clock has asked to give evidence.','"I am leaving now" means still in bed.'],
+   ['Whoever is late next time buys the snacks.','Set one shared alarm. After that, nobody waits.','Send a live location. No more "almost there".']],
+  [/\bgames?\b|\bmatch|\bcheat|minecraft|fifa|roblox|cricket|football|ludo|controller|\bcards\b/i,
+   ['Lag is not a legal defence.','Every loser has a broken controller.','The scoreboard does not care about feelings.'],
+   ['One rematch. No excuses. The result is final.','Swap sides and play again. Best of three.','Agree on the rules out loud before the next game.']],
+  [/phone|charger|borrow|\btook\b|remote|\btv\b|clothes|shirt|headphone|wifi|jacket/i,
+   ['"I was going to give it back" is what they all say.','The charger has seen things.','Borrowing without asking has another name.'],
+   ['Ask first, return it the same day, and the owner gets the final say.','Return it now, and lend something of yours for a day.','Take turns by the hour. The phone timer decides.']],
+  [/brother|sister|sibling|\bbhai\b|behen|\bbaji\b|front seat|cousin/i,
+   ['Being older is not evidence.','Being the youngest is not a free pass.','Your parents have heard this one before.'],
+   ['Swap places next time, no discussion.','The winner chooses today. The other one chooses tomorrow.','Each of you does one small favour for the other today.']],
+  [/roommate|flatmate|hostel|\brent\b|noise|\bloud\b|snor|\bac\b|\bfan\b|light on/i,
+   ['Sharing a room is a sport.','The walls are thin, and so is the patience.','Some people should live on a mountain.'],
+   ['Agree on quiet hours and write them on the door.','One of you gets weekdays, the other gets weekends.','Meet in the middle, and use headphones after 11.']]
+];
+const plainQuip=['Wars have started over less. Not many.','Your friends will bring this up for years.','You could have been watching a film.','The court needs a snack after that.'];
+const plainFix=['Each of you says one thing the other got right. Then the winner chooses what you do next.','Shake hands, and nobody mentions it for 24 hours.','The winner picks a film. The other person picks the snacks.','Both say sorry at the same time, on three.'];
+const ideas=['Who ate the last slice?','Who left the light on?','Who should have replied first?','Whose turn is it to wash the dishes?','Who is always late?','Is pineapple on pizza okay?','Who gets the front seat?','Who used up the phone charger?','Who cheated in the game?','Who picked the bad movie?','Tea or coffee?','Who should say sorry first?','Who is the better driver?','Who finished the wifi data?','Is it okay to read a chat and not reply?','Who tells the longer stories?'];
 
-/* ---------- The demo judge: scores how each side argues ---------- */
+/* ---------- The judge: scores how each side argues ---------- */
 const hit=(t,r)=>(t.match(r)||[]).length;
 function score(t){
   const w=t.trim().split(/\s+/).length,n=[];let s=50;
   const add=(ok,p,m)=>{if(ok){s+=p;n.push([Math.abs(p),m])}};
-  const why=Math.min(2,hit(t,/\b(because|since|the reason|kyunke|kyunki|kyun ke|is liye|isliye)\b|کیونکہ/gi));
+  const why=Math.min(2,hit(t,/\b(because|since|the reason|kyun ?k[ei]|q ?k[ei]|kiun ?k[ei]|is ?liye|wajah)\b|کیونکہ|اس لیے|وجہ/gi));
   add(why,why*10,'gave a real reason');
-  add(/\d|\b(proof|screenshot|witness|receipt|saw it|we agreed|you said|promised)\b/i.test(t),9,'brought details or proof');
-  add(/\b(sorry|my fault|i admit|i was wrong|to be fair|maaf|meri ghalti)\b/i.test(t),11,'was fair enough to admit something');
-  const ex=Math.min(3,hit(t,/\b(always|never|every ?time|everyone|nobody|hamesha|kabhi)\b/gi));
+  add(/\d|\b(proof|screenshot|witness|receipt|saw it|we agreed|you said|promised|saboot|gawah|waa?da|tay hua|dekha tha|(tum|aap|us) ?ne kaha)\b|ثبوت|وعدہ/i.test(t),9,'brought details or proof');
+  add(/\b(sorry|my fault|i admit|i was wrong|to be fair|maaf|maafi|(meri|mujh se) gh?alti|gh?alti meri|maant[ai] hoo?n)\b|معاف|غلطی/i.test(t),11,'was fair enough to admit something');
+  const ex=Math.min(3,hit(t,/\b(always|never|every ?time|everyone|nobody|hamesha|kabhi|har (dafa|baar|waqt|roz))\b|ہمیشہ|کبھی/gi));
   add(ex,-5*ex,'used big words like "always" or "never"');
-  add(/\b(stupid|idiot|dumb|liar|loser|pagal|bewakoof|ullu|gadha)\b/i.test(t),-13,'used an insult, which costs points');
+  add(/\b(stupid|idiot|dumb|liar|loser|pagal|bew[ao]*k[ou]+f|ullu|gadh[ai]|jhoot[ai]|kameen[aei]|nikamm[ai])\b|پاگل|بیوقوف|جھوٹا/i.test(t),-13,'used an insult, which costs points');
   add(hit(t,/\b[A-Z]{4,}\b/g)>1,-6,'was shouting in capital letters');
   add(w<6,-13,'barely explained their side');
   add(w>=12&&w<=70,7,'explained it clearly and kept it short');
   return{s:Math.max(12,s),n:n.sort((x,y)=>y[0]-x[0]).map(x=>x[1])};
 }
-const fixes=[
-  [/samosa|biryani|pizza|food|eat|ate|fridge|chai|cook|snack|khana/i,'The winner picks the next meal. The other person gets the first bite.'],
-  [/money|paid|pay|rupee|\brs\b|cost|bill|owe|paise/i,'Write down who paid what, split it evenly and settle it today.'],
-  [/dish|clean|wash|laundry|trash|chore|room|bathroom/i,'Do it together now for ten minutes, then take turns by day.'],
-  [/late|wait|time|forgot|remind/i,'Whoever is late next time buys the snacks.'],
-  [/game|match|score|cheat|minecraft|fifa|roblox|cricket|football/i,'One rematch. No excuses. The result is final.'],
-  [/phone|charger|borrow|took|remote|\btv\b|clothes|shirt/i,'Ask first, return it the same day, and the owner gets the final say.']
-];
-const plainFix='Each of you says one thing the other got right. Then the winner chooses what you do next.';
-const pick=(a,seed)=>a[[...seed].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%a.length];
+/* Deals every line in a pile once before any line repeats */
+const DECK='argument-settler-decks';let deckMem={};
+function deal(key,list){
+  let d=deckMem;try{d=JSON.parse(localStorage.getItem(DECK))||{}}catch{}
+  let left=(Array.isArray(d[key])?d[key]:[]).filter(i=>i<list.length);
+  if(!left.length)left=list.map((_,i)=>i);
+  const i=left.splice(Math.floor(Math.random()*left.length),1)[0];
+  d[key]=left;deckMem=d;try{localStorage.setItem(DECK,JSON.stringify(d))}catch{}
+  return list[i];
+}
 function judge(c){
   const A=score(c.a),B=score(c.b),pa=Math.round(100*A.s/(A.s+B.s)),draw=Math.abs(pa-50)<2,aw=pa>50;
-  const w=aw?c.na:c.nb,l=aw?c.nb:c.na,all=c.topic+c.a+c.b;
+  const w=aw?c.na:c.nb,l=aw?c.nb:c.na,ti=[c.topic,c.a+' '+c.b].map(x=>T.findIndex(t=>t[0].test(x))).find(i=>i>=0)??-1;
   const why=[];
   for(const [x,n] of [[A,c.na],[B,c.nb]])(x.n.length?x.n.slice(0,2):['made a normal case with nothing special']).forEach(m=>why.push(`${n} ${m}.`));
   return{topic:c.topic,na:c.na,nb:c.nb,j:c.j,pa:draw?50:pa,title:draw?'It is a draw':`${w} wins`,
-    line:pick(J[c.j][draw?'draw':'win'],all).replaceAll('{w}',()=>w).replaceAll('{l}',()=>l),
-    why,fix:(fixes.find(f=>f[0].test(all))||[0,plainFix])[1]};
+    line:deal(c.j+(draw?'-draw':'-win'),J[c.j][draw?'draw':'win']).replace(/\{(w|l)\}/g,(_,k)=>k==='w'?w:l)+' '+deal('quip'+ti,ti<0?plainQuip:T[ti][1]),
+    why,fix:deal('fix'+ti,ti<0?plainFix:T[ti][2])};
 }
 /* Serious messages never reach the joke judge */
-const serious=/suicid|self.?harm|khud ?kushi|خودکشی|\b(kill|hurt|cut|harm)(s|ing|ed)? (myself|me|himself|herself)\b|\b(want|going) to die\b|end my life|\b(hits|slaps?|slapped|punch(es|ed)?|chok(es|ed)|abus(es|ed|ing)|rap(es?|ed)|molest(s|ed)?|threaten(s|ed|ing)?|stalk(s|ed|ing)?) me\b|\bhit me\b|\bbeats? me up\b|\babus(e|ive)\b|\brape\b|\b(knife|gun)\b|\bi('| wi)ll kill\b|\b(marta|maarta|marti|maarti) hai\b/i;
+const serious=/suicid|self.?harm|khud ?kushi|خودکشی|\b(kill|hurt|cut|harm)(s|ing|ed)? (myself|me|himself|herself)\b|\b(want|going) to die\b|end my life|\b(hits|slaps?|slapped|punch(es|ed)?|chok(es|ed)|abus(es|ed|ing)|rap(es?|ed)|molest(s|ed)?|threaten(s|ed|ing)?|stalk(s|ed|ing)?) me\b|\bhit me\b|\bbeats? me up\b|\babus(e|ive)\b|\brape\b|\b(knife|gun)\b|\bi('| wi)ll kill\b|\bmarna chaht[ai]\b|\bmujhe maa?r[aei]?\b|\bjaan se maar|\bkhud ko (maa?r|nuqsan)|\b(marta|maarta|marti|maarti) hai\b/i;
 
 /* ---------- Storage (this phone only) ---------- */
 const KEY='argument-settler-v1';
@@ -217,7 +258,7 @@ function drawJudges(){
 }
 function home(){
   c={...c,topic:'',a:'',b:''};v=null;
-  $('topic').value='';$('text').value='';$('open-past').hidden=!load().length;drawJudges();show('home');
+  $('topic').value='';$('text').value='';$('open-past').hidden=!load().length;$('day-tease').textContent=today()[0];drawJudges();show('home');
 }
 function openSide(s){
   side=s;$('side-topic').textContent=c.topic;$('side-title').textContent=`${s==='a'?c.na:c.nb}, tell your side`;
@@ -233,7 +274,7 @@ function verdict(x){
   $('v-fix').textContent=x.fix;$('pic').hidden=true;$('v-msg').hidden=true;show('verdict');
 }
 function think(){
-  $('think-pic').innerHTML=pic(c.j);$('think-line').textContent=J[c.j].think;show('think');
+  $('think-pic').innerHTML=pic(c.j);$('think-line').textContent=deal(c.j+'-think',J[c.j].think);show('think');
   clearTimeout(timer);
   timer=setTimeout(()=>{const x=judge(c);c.a=c.b='';$('text').value='';x.id=Date.now();save([x,...load()].slice(0,30));verdict(x)},2200);
 }
@@ -320,9 +361,66 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(words());say
 $('report').onclick=()=>{
   save(load().filter(x=>x.id!==v.id));home();
   const n=$('home-msg')||$('start').insertAdjacentElement('beforebegin',Object.assign(document.createElement('p'),{id:'home-msg',className:'err'}));
-  n.setAttribute('role','status');n.textContent='That verdict was deleted from this phone. This demo cannot send reports to us yet.';n.scrollIntoView({block:'center'});
+  n.setAttribute('role','status');n.textContent='That verdict was deleted from this phone.';n.scrollIntoView({block:'center'});
   setTimeout(()=>n.remove(),8000);
 };
+
+$('idea').onclick=()=>{$('topic').value=deal('idea',ideas)};
+
+/* ---------- Case of the day (votes stay on this phone) ---------- */
+const DAYS=[
+  ['The last slice','Hina','I paid for the pizza, so the last slice is mine.','Omar','I asked "anyone want this?" and nobody said a word.','b','Hina had her chance. Silence is not a reservation.'],
+  ['Seen at 9:02','Adeel','She read my message and replied the next day.','Maha','I saw it at work and forgot. I did reply.','b','A late reply is still a reply. Adeel needs a hobby.'],
+  ['The window seat','Zain','I booked the window seat for the view.','Noor','He slept the whole way with the shade down.','b','Sleeping in a window seat is a waste of a window.'],
+  ['The spoiler','Rida','He told me the ending of the film.','Saad','That film came out ten years ago!','a','No time limit on being kind. Saad ruined it.'],
+  ['Phone at dinner','Tariq','I was only checking the score.','Amna','He checked it eleven times.','b','Once is checking. Eleven times is a relationship.'],
+  ['The borrowed book','Bina','I lent it a year ago and want it back.','Fahad','I am still reading it. I am on page 12.','a','One page a month is not reading. Return the book.'],
+  ['AC wars','Usman','I set it to 18 because I pay the bill.','Sana','I am wearing a jacket in June.','b','If someone needs a jacket in June, the AC has won too much.'],
+  ['The group photo','Laiba','I posted it because I looked great.','Hamza','My eyes were closed!','b','Check every face before you post. That is the law.'],
+  ['Five minutes away','Kashif','I said five minutes to keep them calm.','Iqra','He had not left the house.','b','Calm built on a lie does not last five minutes.'],
+  ['The playlist','Danish','My car, my music.','Mehwish','We heard the same song nine times.','b','The driver picks the music, but not nine times.'],
+  ['Splitting the bill','Areeba','I had one salad. Why pay the same?','Bilal','Splitting evenly is easier.','a','Easier for the person who ordered steak.'],
+  ['The early alarm','Taha','I set six alarms so I wake up.','Hassan','I wake up six times. He never does.','b','If only your roommate wakes up, it is his alarm now.'],
+  ['The gift','Nida','He gave me the gift I gave him last year.','Waleed','It was still in perfect condition!','a','Of course it was. He never opened it.'],
+  ['The movie pick','Farah','I chose a three-hour film because it won awards.','Ali','I asked for something short.','b','Awards do not make a sofa more comfortable.'],
+  ['Shoes inside','Samina','Shoes come off at the door. Always.','Junaid','I was only getting my keys.','a','The floor does not know why you came in.'],
+  ['The nickname','Hira','I asked them to stop using it.','Asad','Everyone else finds it funny.','a','If the person does not like it, it is not a nickname.'],
+  ['Leftover biryani','Yasir','It was in the fridge for a day. Fair game.','Komal','It had my name on it.','b','A name on the box is a contract.'],
+  ['Voice notes','Mariam','I send voice notes because typing is slow.','Rehan','It was seven minutes long.','b','Seven minutes is not a message. It is a podcast.'],
+  ['The front seat','Ahsan','I called it first.','Zoya','I get car sick in the back.','b','Calling it is strong. Being sick on everyone is stronger.'],
+  ['Cricket indoors','Shayan','It was a soft ball.','Ammi','It was a hard vase.','b','The vase was the only one playing fair.'],
+  ['Milk before cereal','Anaya','Milk first keeps it crunchy.','Haris','Only a villain pours milk first.','a','Strange, but it works, and it is her bowl.'],
+  ['The umbrella','Imran','I told her it would rain.','Sidra','He told me after we got wet.','b','A forecast after the rain is just news.'],
+  ['The quiet car','Lubna','I like silence on a long drive.','Moiz','I was only singing a little.','a','The other cars could hear the little.'],
+  ['The charger','Hamna','I took it because mine was at 2%.','Rafay','Mine was at 1%.','b','The numbers have spoken.'],
+  ['The surprise party','Umair','I told her so she would not be shocked.','Aiza','I planned it for a month!','b','He had one job, and the job was silence.'],
+  ['Old photos','Sobia','I showed his baby photos to his friends.','Daniyal','I had a bowl on my head as a haircut.','a','Those photos belong to the nation.'],
+  ['Skipping ahead','Faizan','I watched one episode without her.','Mahnoor','We had a deal.','b','A series deal is stronger than most business deals.'],
+  ['The parking spot','Nabeel','I stood in the spot to save it.','Rubina','I arrived first in an actual car.','b','You are a person, not a car. Move.'],
+  ['The long goodbye','Shazia','I was saying goodbye politely.','Kamran','We stood at the door for 50 minutes.','b','After 20 minutes it is a new visit.'],
+  ['Extra spicy','Waqas','I warned them it was spicy.','Eman','He said "a little".','b','A little spicy should not need a towel.']
+];
+const dayNo=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const today=()=>DAYS[dayNo()%DAYS.length];
+const VOTE='argument-settler-votes';let voteMem={};
+const votes=()=>{try{return JSON.parse(localStorage.getItem(VOTE))||{}}catch{return voteMem}};
+function day(){
+  const [t,an,at,bn,bt,win,why]=today(),mine=votes()[dayNo()];
+  $('d-title').textContent=t;
+  [['a',an,at],['b',bn,bt]].forEach(([k,n,x])=>{
+    const e=$('d-'+k);e.replaceChildren(Object.assign(document.createElement('b'),{textContent:n}),x);
+    e.disabled=!!mine;e.classList.toggle('mine',mine===k);
+  });
+  $('d-ask').hidden=!!mine;$('d-out').hidden=!mine;
+  if(mine){
+    let n=0;const v=votes();while(v[dayNo()-n])n++;
+    $('d-win').textContent=`${win==='a'?an:bn} is right`;$('d-why').textContent=why;
+    $('d-you').textContent=(mine===win?'You agree with the judge.':'You disagree with the judge. Brave.')+` You have voted ${n} ${n===1?'day':'days'} in a row. New case tomorrow.`;
+  }
+  show('day');
+}
+for(const k of['a','b'])$('d-'+k).onclick=()=>{const v=votes();v[dayNo()]=k;voteMem=v;try{localStorage.setItem(VOTE,JSON.stringify(v))}catch{}day();$('d-out').scrollIntoView({block:'nearest'})};
+$('open-day').onclick=day;$('day-back').onclick=home;
 
 /* ---------- Past cases ---------- */
 $('open-past').onclick=()=>{
@@ -337,13 +435,14 @@ $('wipe').onclick=()=>{save([]);home()};
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({c,side,v,screen,f:['topic','na','nb','text'].map(i=>$(i).value)}));
 function boot(d){
-  if(d?.c)c=d.c;drawJudges();$('open-past').hidden=!load().length;
+  if(d?.c)c=d.c;drawJudges();$('day-tease').textContent=today()[0];$('open-past').hidden=!load().length;
   if(d?.f)['topic','na','nb','text'].forEach((i,n)=>$(i).value=d.f[n]);
   if(d?.screen==='side'){const t=$('text').value;openSide(d.side);$('text').value=t;count()}
   else if(d?.screen==='pass'){$('pass-title').textContent=`Pass the phone to ${c.nb}`;$('pass-ok').textContent=`I am ${c.nb}`;show('pass')}
   else if(d?.screen==='verdict'&&d.v)verdict(d.v);
   else if(d?.screen==='think')think();
   else if(d?.screen==='stop')show('stop');
+  else if(d?.screen==='day')day();
 }
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }

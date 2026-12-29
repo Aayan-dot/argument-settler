@@ -8,23 +8,23 @@ Each person privately writes their side. The judge gives a winner, a score and a
 
 Open `index.html` in a browser. There is nothing to install.
 
-## What works now
+## What it does
 
-- Pass-and-play for two people
-- Three judges: strict judge, desi aunty, football referee
+- Pass-and-play for two people, with three judges
+- Built-in judge: no AI, no key, no server, works offline
+- Jokes do not repeat until a whole pile is used
+- English and Roman Urdu word scoring
+- Case of the day, with votes kept on the phone
 - Verdict card to share, and text to copy
-- Past cases, saved on the phone only (what each person wrote is not saved)
-- Serious messages (abuse, threats, self-harm) go to a help screen instead of the judge
+- Serious messages (abuse, threats, self-harm) go to a help screen. This word check is basic and will miss some.
 
-The word check for serious messages is basic and will miss some. It must be improved before public launch.
+What people type is never saved or sent anywhere. Voice input in a web browser uses that browser's own speech service.
 
-## Not built yet
+## Before Google Play
 
-1. Real AI verdicts. The demo judge is a simple word-based scorer in `index.html`.
-2. A small server to hold the AI key. Never put the key in this repository.
-3. Sending "bad verdict" reports to the app owner
-4. Privacy policy
-5. Signed release for Google Play
+1. Privacy policy
+2. Signed release build
+3. Store listing and closed test
 
 ## Android test app
 
