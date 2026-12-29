@@ -24,4 +24,10 @@ The word check for serious messages is basic and will miss some. It must be impr
 2. A small server to hold the AI key. Never put the key in this repository.
 3. Sending "bad verdict" reports to the app owner
 4. Privacy policy
-5. Android app for Google Play
+5. Signed release for Google Play
+
+## Android test app
+
+GitHub builds a test APK on every push. Open the Actions tab, choose the latest run and download `argument-settler-test-app`.
+
+To build it yourself: `npm ci && npm run android`, then open `android/` in Android Studio.

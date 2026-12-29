@@ -135,6 +135,8 @@ fieldset{border:0;margin:0;padding:0}
 {
 const $=i=>document.getElementById(i);
 const framed=window.top!==window.self;
+const native=!!window.Capacitor?.isNativePlatform?.(); // true inside the Android app
+const NShare=native&&Capacitor.registerPlugin('Share'),NFiles=native&&Capacitor.registerPlugin('Filesystem');
 
 /* ---------- Judges ---------- */
 const hats={
@@ -265,7 +267,7 @@ $('stop-ok').onclick=home;$('again').onclick=home;$('past-back').onclick=home;
 /* ---------- Voice (only where the browser allows it) ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=null;
 function stopMic(){if(mic){const m=mic;mic=null;m.onresult=null;m.abort()}$('mic').textContent='Speak instead'}
-if(SR&&!framed){
+if(SR&&!framed&&!native){
   $('mic').hidden=false;
   $('mic').onclick=()=>{
     if(mic)return mic.stop();
@@ -303,6 +305,11 @@ function card(){
 }
 $('share').onclick=async()=>{
   const k=card(),url=k.toDataURL('image/png');
+  if(native){
+    try{const {uri}=await NFiles.writeFile({path:'verdict.png',data:url.split(',')[1],directory:'CACHE'});await NShare.share({files:[uri]})}
+    catch(e){if(!/cancel/i.test(e.message))say('Sharing did not work. Try Copy text instead.')}
+    return;
+  }
   if(!framed&&navigator.canShare){
     const bytes=Uint8Array.from(atob(url.split(',')[1]),x=>x.charCodeAt(0)),f=new File([bytes],'verdict.png',{type:'image/png'});
     if(navigator.canShare({files:[f]}))try{return await navigator.share({files:[f],text:'Settled by Argument Settler'})}catch(e){if(e.name==='AbortError')return}
