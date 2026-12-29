@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Argument Settler</title>
+<meta name="claude:search" content="A phone party app where two people settle a small argument. Each person privately types their side, passes the phone, and a cartoon judge gives a funny verdict, a score and a fair fix. Orange against blue on bright yellow. Also known as a who is right game, debate judge or pocket courtroom.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffd23f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{--sun:#ffd23f;--a:#ff6a3d;--b:#1f45e0;--ink:#17120c;--paper:#fff;--big:"Dela Gothic One","Arial Black",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--sun);color:var(--ink);font:500 17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.bar{font-synthesis:none}h1,h2{font-family:var(--big);font-weight:900;line-height:1.08;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,10vw,50px)}h2{font-size:clamp(28px,8vw,40px)}
+p{margin:0}
+.screen{min-height:100%;max-width:560px;margin:auto;padding:24px 18px 32px;display:flex;flex-direction:column;gap:18px}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:48px;cursor:pointer;border:2px solid var(--ink);border-radius:14px;background:var(--paper);font-weight:700;padding:10px 18px}
+.go{background:var(--ink);color:#fff;font-size:19px;min-height:58px;width:100%}
+.plain{background:none;border:0;text-decoration:underline;text-underline-offset:4px;padding:10px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+label,legend{font-weight:800;display:block;margin-bottom:6px;padding:0}
+input,textarea{width:100%;border:2px solid var(--ink);border-radius:14px;background:var(--paper);padding:12px 14px;font-size:17px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.err{font-weight:700;background:var(--paper);border-radius:12px;padding:10px 14px}
+.push{margin-top:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.duel{display:grid;grid-template:100%/1fr 1fr;position:relative;margin:0 -18px;height:210px}
+.duel i{display:block}.duel i:first-child{background:var(--a);clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}.duel i:nth-child(2){background:var(--b);clip-path:polygon(0 0,100% 0,100% 100%,-12% 100%)}
+.duel svg{position:absolute;inset:0;margin:auto;height:210px;width:210px}
+fieldset{border:0;margin:0;padding:0}
+.judges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.judges button{padding:6px 4px 10px;font-size:15px;line-height:1.2}
+.judges svg{width:100%;max-height:84px;display:block}
+.judges [aria-pressed=true]{background:var(--a);box-shadow:0 0 0 3px var(--ink)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+<main class="screen" id="s-home">
+  <div class="duel"><i></i><i></i><span id="hero"></span></div>
+  <div><h1>Argument Settler</h1><p>Two sides. One phone. One judge.</p></div>
+  <div><label for="topic">What are you arguing about?</label><input id="topic" maxlength="80" placeholder="Who ate the last samosa?"></div>
+  <div class="names">
+    <div><label for="na">Person 1</label><input id="na" maxlength="16" placeholder="Name"></div>
+    <div><label for="nb">Person 2</label><input id="nb" maxlength="16" placeholder="Name"></div>
+  </div>
+  <fieldset><legend>Pick your judge</legend><div class="judges" id="judges"></div></fieldset>
+  <button class="go" id="start">Start the case</button>
+  <button class="plain" id="sample">Try a sample case</button>
+  <button class="plain" id="open-past" hidden>Past cases</button>
+  <p>Demo version: the judge is a simple scorer on this phone, not AI yet. Just for fun.</p>
+</main>
+
+<style>
+.side-a{background:var(--a)}.side-b{background:var(--b);color:#fff}
+.side-b :focus-visible{outline-color:#fff}
+.side-b input,.side-b textarea,.side-b button:not(.go):not(.plain),.side-b .err{color:var(--ink)}
+#text{min-height:200px;resize:vertical;flex:1}
+.meta{display:flex;justify-content:space-between;gap:12px;align-items:center}
+</style>
+<main class="screen" id="s-side" hidden>
+  <div><p id="side-topic"></p><h2 id="side-title"></h2></div>
+  <div style="display:flex;flex-direction:column;flex:1"><label for="text">What happened? Why are you right?</label>
+  <textarea id="text" maxlength="600"></textarea></div>
+  <div class="meta"><span id="count">0 / 600</span><button id="mic" hidden>Speak instead</button></div>
+  <p class="err" id="side-err" role="alert" hidden></p>
+  <button class="go" id="side-ok">Lock in my side</button>
+  <button class="plain" id="side-quit">Cancel case</button>
+</main>
+
+<main class="screen" id="s-pass" hidden>
+  <h2 id="pass-title" class="push"></h2>
+  <p>The first side is hidden. No peeking.</p>
+  <button class="go push" id="pass-ok"></button>
+</main>
+
+<main class="screen" id="s-stop" hidden>
+  <h2>This one is not for a joke judge</h2>
+  <p>What you wrote sounds serious, and it matters more than winning an argument. Please talk to someone you trust.</p>
+  <p>If anyone is in danger now, call your local emergency number. In Pakistan, call 15 for police or 1122 for rescue.</p>
+  <p>To find a helpline in your country: <a href="https://findahelpline.com" style="color:inherit;font-weight:700">findahelpline.com</a></p>
+  <p>Nothing you wrote was saved.</p>
+  <button class="go push" id="stop-ok">Close and clear</button>
+</main>
+
+<style>
+@keyframes bang{0%,60%,100%{transform:rotate(0)}30%{transform:rotate(-38deg)}}
+#s-think{text-align:center;justify-content:center;align-items:center}
+#s-think svg{width:min(70vw,280px)}#s-think .gavel{transform-origin:168px 170px;animation:bang .7s infinite}
+</style>
+<main class="screen" id="s-think" hidden aria-live="polite"><span id="think-pic"></span><h2>Order! Order!</h2><p id="think-line"></p></main>
+
+<style>
+.slip{background:var(--paper);border:2px solid var(--ink);border-radius:18px;overflow:hidden}
+.slip>div{padding:18px;display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;height:58px;font:900 20px/58px var(--big);border-block:2px solid var(--ink)}
+.bar span{padding:0 12px;white-space:nowrap}.bar span:first-child{background:var(--a)}.bar span:last-child{background:var(--b);color:#fff;text-align:right}
+.who{display:flex;justify-content:space-between;font-weight:800;gap:12px}
+.slip ul{margin:0;padding-left:20px}
+.fix{background:var(--sun);border-radius:12px;padding:12px 14px}
+#pic img{width:100%;border-radius:14px;display:block}
+</style>
+<main class="screen" id="s-verdict" hidden>
+  <div class="slip">
+    <div><p id="v-topic"></p><h2 id="v-title"></h2><p id="v-line"></p><p class="who"><span id="v-na"></span><span id="v-nb"></span></p></div>
+    <p class="bar" id="v-bar"><span></span><span></span></p>
+    <div><b>What the judge noticed</b><ul id="v-why"></ul><p class="fix"><b>Fair fix: </b><span id="v-fix"></span></p></div>
+  </div>
+  <div class="row"><button id="share">Share card</button><button id="copy">Copy text</button></div>
+  <div id="pic" hidden><p style="margin-bottom:8px">Press and hold the picture to save or share it.</p><img alt="Verdict card"></div>
+  <p class="err" id="v-msg" role="status" hidden></p>
+  <button class="go" id="again">New argument</button>
+  <button class="plain" id="report">Report a bad verdict</button>
+</main>
+
+<style>
+#list{display:flex;flex-direction:column;gap:10px}
+#list button{width:100%;text-align:left}#list small{display:block;font-size:14px;font-weight:500}
+</style>
+<main class="screen" id="s-past" hidden>
+  <h2>Past cases</h2><p>Saved on this phone only. What each person wrote is never saved.</p>
+  <div id="list"></div>
+  <button class="go push" id="past-back">Back</button>
+  <button class="plain" id="wipe">Delete all cases</button>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const framed=window.top!==window.self;
+
+/* ---------- Judges ---------- */
+const hats={
+  strict:`<path d="M58 92q-10-58 42-60q52 2 42 60q8 10 2 34q-12 6-18-4l-4-46q-22-14-44 0l-4 46q-6 10-18 4q-6-24 2-34z" fill="#fff" stroke="#17120c" stroke-width="4"/><path d="M60 62h16M58 78h14M124 62h16M128 78h14M92 44h16" stroke="#17120c" stroke-width="4" stroke-linecap="round"/>`,
+  aunty:`<path d="M52 150q-8-112 48-116q56 4 48 116l-20-6q14-78-28-80q-42 2-28 80z" fill="#e0358b" stroke="#17120c" stroke-width="4"/><path d="M62 140q-10-92 38-96" fill="none" stroke="#ffd23f" stroke-width="5"/><path d="M76 92h20v12q-10 8-20 0zM104 92h20v12q-10 8-20 0zM96 96h8" fill="none" stroke="#17120c" stroke-width="4"/>`,
+  ref:`<path d="M62 76q0-40 38-40t38 40z" fill="#17120c"/><path d="M58 76h96q-4 12-20 10H58z" fill="#17120c"/><path d="M84 142q16 40 28 34" fill="none" stroke="#17120c" stroke-width="3"/><rect x="104" y="168" width="22" height="14" rx="6" fill="#ffd23f" stroke="#17120c" stroke-width="3"/>`
+};
+const robe={strict:'#17120c',aunty:'#0c8f7f',ref:'#f4f4f4'};
+const pic=k=>`<svg viewBox="0 0 210 210" aria-hidden="true"><path d="M30 210q4-66 70-66t70 66z" fill="${robe[k]}" stroke="#17120c" stroke-width="4"/>${k==='ref'?'<path d="M66 152v58M90 145v65M114 145v65M138 153v57" stroke="#17120c" stroke-width="10"/>':''}<ellipse cx="100" cy="104" rx="35" ry="42" fill="#c98757" stroke="#17120c" stroke-width="4"/><path d="M112 66q22 14 22 40q-2 30-24 38q14-34 2-78z" fill="#a9683d"/><circle cx="87" cy="99" r="4.5"/><circle cx="113" cy="99" r="4.5"/><path d="M78 87l16 4M122 87l-16 4" stroke="#17120c" stroke-width="4" stroke-linecap="round"/><path d="M88 127q12-8 24 0" fill="none" stroke="#17120c" stroke-width="4" stroke-linecap="round"/>${hats[k]}<g class="gavel"><path d="M168 172l14-46" stroke="#17120c" stroke-width="12" stroke-linecap="round"/><path d="M168 172l14-46" stroke="#b5652b" stroke-width="6" stroke-linecap="round"/><rect x="160" y="98" width="46" height="28" rx="6" transform="rotate(17 183 112)" fill="#b5652b" stroke="#17120c" stroke-width="4"/></g></svg>`;
+const J={
+  strict:{name:'Strict judge',think:'The judge is reading. Nobody chew gum.',
+    win:['The court has heard enough. {w} wins. {l}, sit down.','{w} came prepared. {l} came with feelings. Case closed.','Judgment for {w}. {l} may appeal to the fridge.'],
+    draw:['The court finds you both equally annoying.','Nobody wins. The court would like its time back.']},
+  aunty:{name:'Desi aunty',think:'Aunty is making chai first. Wait.',
+    win:['Beta {w}, you are right. {l}, I am telling your mother.','{w} is correct. {l}, look at the neighbour\'s kids and learn something.','Bas! {w} wins. {l}, go and bring everyone chai.'],
+    draw:['You are both wrong, and nobody has eaten. Sit.','Uff. In my time we did not argue. We just stopped talking for ten years.']},
+  ref:{name:'Football referee',think:'Checking the video replay.',
+    win:['Full time! {w} takes it. {l}, that was offside.','Goal for {w}! {l} gets a yellow card for drama.','{w} wins after a video check. {l}, stop surrounding the referee.'],
+    draw:['Full time, and it is a draw. Terrible match.','Yellow cards for both of you. Shake hands.']}
+};
+
+/* ---------- The demo judge: scores how each side argues ---------- */
+const hit=(t,r)=>(t.match(r)||[]).length;
+function score(t){
+  const w=t.trim().split(/\s+/).length,n=[];let s=50;
+  const add=(ok,p,m)=>{if(ok){s+=p;n.push([Math.abs(p),m])}};
+  const why=Math.min(2,hit(t,/\b(because|since|the reason|kyunke|kyunki|kyun ke|is liye|isliye)\b|کیونکہ/gi));
+  add(why,why*10,'gave a real reason');
+  add(/\d|\b(proof|screenshot|witness|receipt|saw it|we agreed|you said|promised)\b/i.test(t),9,'brought details or proof');
+  add(/\b(sorry|my fault|i admit|i was wrong|to be fair|maaf|meri ghalti)\b/i.test(t),11,'was fair enough to admit something');
+  const ex=Math.min(3,hit(t,/\b(always|never|every ?time|everyone|nobody|hamesha|kabhi)\b/gi));
+  add(ex,-5*ex,'used big words like "always" or "never"');
+  add(/\b(stupid|idiot|dumb|liar|loser|pagal|bewakoof|ullu|gadha)\b/i.test(t),-13,'used an insult, which costs points');
+  add(hit(t,/\b[A-Z]{4,}\b/g)>1,-6,'was shouting in capital letters');
+  add(w<6,-13,'barely explained their side');
+  add(w>=12&&w<=70,7,'explained it clearly and kept it short');
+  return{s:Math.max(12,s),n:n.sort((x,y)=>y[0]-x[0]).map(x=>x[1])};
+}
+const fixes=[
+  [/samosa|biryani|pizza|food|eat|ate|fridge|chai|cook|snack|khana/i,'The winner picks the next meal. The other person gets the first bite.'],
+  [/money|paid|pay|rupee|\brs\b|cost|bill|owe|paise/i,'Write down who paid what, split it evenly and settle it today.'],
+  [/dish|clean|wash|laundry|trash|chore|room|bathroom/i,'Do it together now for ten minutes, then take turns by day.'],
+  [/late|wait|time|forgot|remind/i,'Whoever is late next time buys the snacks.'],
+  [/game|match|score|cheat|minecraft|fifa|roblox|cricket|football/i,'One rematch. No excuses. The result is final.'],
+  [/phone|charger|borrow|took|remote|\btv\b|clothes|shirt/i,'Ask first, return it the same day, and the owner gets the final say.']
+];
+const plainFix='Each of you says one thing the other got right. Then the winner chooses what you do next.';
+const pick=(a,seed)=>a[[...seed].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%a.length];
+function judge(c){
+  const A=score(c.a),B=score(c.b),pa=Math.round(100*A.s/(A.s+B.s)),draw=Math.abs(pa-50)<2,aw=pa>50;
+  const w=aw?c.na:c.nb,l=aw?c.nb:c.na,all=c.topic+c.a+c.b;
+  const why=[];
+  for(const [x,n] of [[A,c.na],[B,c.nb]])(x.n.length?x.n.slice(0,2):['made a normal case with nothing special']).forEach(m=>why.push(`${n} ${m}.`));
+  return{topic:c.topic,na:c.na,nb:c.nb,j:c.j,pa:draw?50:pa,title:draw?'It is a draw':`${w} wins`,
+    line:pick(J[c.j][draw?'draw':'win'],all).replaceAll('{w}',()=>w).replaceAll('{l}',()=>l),
+    why,fix:(fixes.find(f=>f[0].test(all))||[0,plainFix])[1]};
+}
+/* Serious messages never reach the joke judge */
+const serious=/suicid|self.?harm|khud ?kushi|خودکشی|\b(kill|hurt|cut|harm)(s|ing|ed)? (myself|me|himself|herself)\b|\b(want|going) to die\b|end my life|\b(hits|slaps?|slapped|punch(es|ed)?|chok(es|ed)|abus(es|ed|ing)|rap(es?|ed)|molest(s|ed)?|threaten(s|ed|ing)?|stalk(s|ed|ing)?) me\b|\bhit me\b|\bbeats? me up\b|\babus(e|ive)\b|\brape\b|\b(knife|gun)\b|\bi('| wi)ll kill\b|\b(marta|maarta|marti|maarti) hai\b/i;
+
+/* ---------- Storage (this phone only) ---------- */
+const KEY='argument-settler-v1';
+let mem=[];
+const load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x:[]}catch{return mem}};
+const save=x=>{mem=x;try{localStorage.setItem(KEY,JSON.stringify(x))}catch{}};
+
+/* ---------- Screens ---------- */
+let c={topic:'',na:'',nb:'',j:'strict',a:'',b:''},side='a',v=null,screen='home',timer;
+function show(s){
+  screen=s;document.querySelectorAll('.screen').forEach(e=>e.hidden=e.id!=='s-'+s);
+  const on=s==='side'?side:s==='pass'?'b':'';
+  document.body.className=on?'side-'+on:'';
+  scrollTo(0,0);
+}
+function drawJudges(){
+  $('hero').innerHTML=pic(c.j);
+  $('judges').innerHTML=Object.keys(J).map(k=>`<button type="button" data-j="${k}" aria-pressed="${k===c.j}">${pic(k)}${J[k].name}</button>`).join('');
+}
+function home(){
+  c={...c,topic:'',a:'',b:''};v=null;
+  $('topic').value='';$('text').value='';$('open-past').hidden=!load().length;drawJudges();show('home');
+}
+function openSide(s){
+  side=s;$('side-topic').textContent=c.topic;$('side-title').textContent=`${s==='a'?c.na:c.nb}, tell your side`;
+  $('text').value=c[s];$('side-err').hidden=true;count();
+  $('side-ok').textContent=s==='a'?'Lock in my side':'Get the verdict';show('side');
+}
+const count=()=>$('count').textContent=`${$('text').value.length} / 600`;
+function verdict(x){
+  v=x;$('v-topic').textContent=x.topic;$('v-title').textContent=x.title;$('v-line').textContent=x.line;
+  $('v-na').textContent=x.na;$('v-nb').textContent=x.nb;
+  const [p,q]=$('v-bar').children;p.style.width=x.pa+'%';q.style.width=100-x.pa+'%';p.textContent=x.pa+'%';q.textContent=100-x.pa+'%';
+  $('v-why').replaceChildren(...x.why.map(t=>Object.assign(document.createElement('li'),{textContent:t})));
+  $('v-fix').textContent=x.fix;$('pic').hidden=true;$('v-msg').hidden=true;show('verdict');
+}
+function think(){
+  $('think-pic').innerHTML=pic(c.j);$('think-line').textContent=J[c.j].think;show('think');
+  clearTimeout(timer);
+  timer=setTimeout(()=>{const x=judge(c);c.a=c.b='';$('text').value='';x.id=Date.now();save([x,...load()].slice(0,30));verdict(x)},2200);
+}
+const say=t=>{$('v-msg').textContent=t;$('v-msg').hidden=false};
+
+$('judges').onclick=e=>{const b=e.target.closest('button');if(!b)return;c.j=b.dataset.j;drawJudges();$('judges').querySelector(`[data-j=${c.j}]`).focus()};
+$('start').onclick=()=>{
+  c.topic=$('topic').value.trim()||'A very important matter';
+  c.na=$('na').value.trim()||'Person 1';c.nb=$('nb').value.trim()||'Person 2';
+  if(c.na.toLowerCase()===c.nb.toLowerCase())c.nb+=' 2';
+  if(serious.test(c.topic))return show('stop');
+  c.a=c.b='';openSide('a');
+};
+$('sample').onclick=()=>{
+  c={...c,topic:'Who ate the last samosa?',na:'Sara',nb:'Bilal',
+    a:'I bought 6 samosas and we agreed on 3 each. I only had 2, because I was saving one for later. Bilal ate it.',
+    b:'She always leaves food for days. It was going to waste, so I never thought she wanted it.'};think();
+};
+$('text').oninput=()=>{count();$('side-err').hidden=true};
+$('side-ok').onclick=()=>{
+  const t=$('text').value.trim();stopMic();
+  if(!t){$('side-err').textContent='Write your side first.';$('side-err').hidden=false;return $('text').focus()}
+  if(serious.test(t))return show('stop');
+  c[side]=t;$('text').value='';
+  if(side==='a'){$('pass-title').textContent=`Pass the phone to ${c.nb}`;$('pass-ok').textContent=`I am ${c.nb}`;show('pass')}else think();
+};
+$('side-quit').onclick=()=>{stopMic();home()};
+$('pass-ok').onclick=()=>openSide('b');
+$('stop-ok').onclick=home;$('again').onclick=home;$('past-back').onclick=home;
+
+/* ---------- Voice (only where the browser allows it) ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=null;
+function stopMic(){if(mic){const m=mic;mic=null;m.onresult=null;m.abort()}$('mic').textContent='Speak instead'}
+if(SR&&!framed){
+  $('mic').hidden=false;
+  $('mic').onclick=()=>{
+    if(mic)return mic.stop();
+    const m=mic=new SR(),before=$('text').value.trim();m.lang=navigator.language||'en-US';m.interimResults=true;
+    m.onresult=e=>{$('text').value=(before+' '+[...e.results].map(r=>r[0].transcript).join(' ')).trim().slice(0,600);count()};
+    m.onerror=()=>{$('side-err').textContent='The microphone did not work. Please type instead.';$('side-err').hidden=false};
+    m.onend=()=>{if(mic===m){mic=null;$('mic').textContent='Speak instead'}};
+    try{m.start();$('mic').textContent='Listening. Tap to stop'}catch{stopMic()}
+  };
+}
+
+/* ---------- Share ---------- */
+const words=()=>`${v.topic}\n${v.title} (${v.na} ${v.pa}%, ${v.nb} ${100-v.pa}%)\n"${v.line}"\nFair fix: ${v.fix}\nSettled by Argument Settler`;
+function card(){
+  const k=document.createElement('canvas');k.width=k.height=1080;const g=k.getContext('2d');
+  const fill=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
+  const wrap=(t,y,font,lh,max)=>{
+    g.font=font;const out=[];let line='';
+    for(let word of t.split(/\s+/)){
+      while(g.measureText(word).width>940){let n=word.length;while(g.measureText(word.slice(0,n)).width>940)n--;if(line){out.push(line);line=''}out.push(word.slice(0,n));word=word.slice(n)}
+      if(line&&g.measureText(line+' '+word).width>940){out.push(line);line=word}else line=line?line+' '+word:word;
+    }
+    out.push(line);out.slice(0,max).forEach((l,i)=>g.fillText(l,70,y+i*lh));return y+Math.min(out.length,max)*lh;
+  };
+  const big='"Dela Gothic One","Arial Black",sans-serif',txt='Figtree,system-ui,sans-serif';
+  fill(0,0,1080,1080,'#ffd23f');g.fillStyle='#17120c';
+  let y=wrap(v.topic,110,`700 42px ${txt}`,54,2);
+  y=wrap(v.title,y+60,`900 88px ${big}`,100,2);
+  wrap(v.line,y+10,`500 46px ${txt}`,60,4);
+  const m=1080*v.pa/100;fill(0,730,m,180,'#ff6a3d');fill(m,730,1080-m,180,'#1f45e0');
+  g.fillStyle='#17120c';g.font=`900 66px ${big}`;g.fillText(v.pa+'%',40,870);g.font=`700 36px ${txt}`;g.fillText(v.na,40,785);
+  g.textAlign='right';g.fillStyle='#fff';g.fillText(v.nb,1040,785);g.font=`900 66px ${big}`;g.fillText(100-v.pa+'%',1040,870);
+  g.textAlign='left';g.fillStyle='#17120c';g.font=`900 44px ${big}`;g.fillText('Argument Settler',70,1010);
+  return k;
+}
+$('share').onclick=async()=>{
+  const k=card(),url=k.toDataURL('image/png');
+  if(!framed&&navigator.canShare){
+    const bytes=Uint8Array.from(atob(url.split(',')[1]),x=>x.charCodeAt(0)),f=new File([bytes],'verdict.png',{type:'image/png'});
+    if(navigator.canShare({files:[f]}))try{return await navigator.share({files:[f],text:'Settled by Argument Settler'})}catch(e){if(e.name==='AbortError')return}
+  }
+  $('pic').querySelector('img').src=url;$('pic').hidden=false;$('pic').scrollIntoView({block:'nearest'});
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(words());say('Copied. Paste it in any chat.')}catch{say('Copy was blocked. Use the share card instead.')}};
+$('report').onclick=()=>{
+  save(load().filter(x=>x.id!==v.id));home();
+  const n=$('home-msg')||$('start').insertAdjacentElement('beforebegin',Object.assign(document.createElement('p'),{id:'home-msg',className:'err'}));
+  n.setAttribute('role','status');n.textContent='That verdict was deleted from this phone. This demo cannot send reports to us yet.';n.scrollIntoView({block:'center'});
+  setTimeout(()=>n.remove(),8000);
+};
+
+/* ---------- Past cases ---------- */
+$('open-past').onclick=()=>{
+  $('list').replaceChildren(...load().map(x=>{
+    const b=document.createElement('button'),s=document.createElement('small');
+    b.textContent=x.title;s.textContent=x.topic;b.append(s);b.onclick=()=>verdict(x);return b;
+  }));show('past');
+};
+$('wipe').onclick=()=>{save([]);home()};
+
+/* ---------- Start, and restore after a page update ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({c,side,v,screen,f:['topic','na','nb','text'].map(i=>$(i).value)}));
+function boot(d){
+  if(d?.c)c=d.c;drawJudges();$('open-past').hidden=!load().length;
+  if(d?.f)['topic','na','nb','text'].forEach((i,n)=>$(i).value=d.f[n]);
+  if(d?.screen==='side'){const t=$('text').value;openSide(d.side);$('text').value=t;count()}
+  else if(d?.screen==='pass'){$('pass-title').textContent=`Pass the phone to ${c.nb}`;$('pass-ok').textContent=`I am ${c.nb}`;show('pass')}
+  else if(d?.screen==='verdict'&&d.v)verdict(d.v);
+  else if(d?.screen==='think')think();
+  else if(d?.screen==='stop')show('stop');
+}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
